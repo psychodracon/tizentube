@@ -82,4 +82,15 @@ if (process.argv[2] === 'remove-cobalt-flags') {
     const configXml = fs.readFileSync(path.join(__dirname, '../config.xml'), 'utf8');
     fs.writeFileSync(path.join(__dirname, '../config.xml.bak'), configXml);
     fs.writeFileSync(path.join(__dirname, '../config.xml'), configXml.replace('http://127.0.0.2:8101', 'http://tizentube:8101'));
+} else if (process.argv[2] === 'set-remote-proxy') {
+    // Points Cobalt at a tizentube-proxy container; run before `npm run build`, which inlines remote-proxy.json.
+    const proxyUrl = process.argv[3];
+    if (!/^http:\/\/[^/]+:\d+\/?$/.test(proxyUrl || '')) {
+        console.error('Usage: node build-service.js set-remote-proxy http://<host>:<port>');
+        process.exit(1);
+    }
+    const configXml = fs.readFileSync(path.join(__dirname, '../config.xml'), 'utf8');
+    fs.writeFileSync(path.join(__dirname, '../config.xml.bak'), configXml);
+    fs.writeFileSync(path.join(__dirname, '../config.xml'), configXml.replace('http://127.0.0.2:8101', proxyUrl.replace(/\/$/, '')));
+    fs.writeFileSync(path.join(__dirname, 'remote-proxy.json'), JSON.stringify({ url: proxyUrl }) + '\n');
 } else build();

@@ -2,6 +2,7 @@ const { writeFileSync, readFileSync, existsSync, statSync, mkdirSync, readdirSyn
 const { pki, md, asn1 } = require('node-forge');
 const { createHash } = require('crypto');
 const { join } = require('path');
+const fetch = require('node-fetch');
 const ogPath = '/usr/apps/com.samsung.tv.cobalt/content/app/cobalt/content';
 const oldTizenPath = '/usr/apps/com.samsung.tv.cobalt/content/data';
 const newPath = '/home/owner/share/tizentube-content';
@@ -171,4 +172,20 @@ function checkAndSetupCobaltContent() {
     return copyCertToCertFolder(caCert);
 }
 
+// Installs the CA of a proxy running off the TV, retrying until it is reachable (e.g. right after boot).
+function installRemoteCa(proxyUrl) {
+    if (!copyCobaltContent()) return;
+    const retry = () => setTimeout(() => installRemoteCa(proxyUrl), 5000);
+    fetch(proxyUrl.replace(/\/$/, '') + '/ca.crt')
+        .then(res => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.text();
+        })
+        .then(pem => {
+            if (!copyCertToCertFolder(pki.certificateFromPem(pem))) retry();
+        })
+        .catch(retry);
+}
+
 module.exports = checkAndSetupCobaltContent;
+module.exports.installRemoteCa = installRemoteCa;

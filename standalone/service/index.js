@@ -11,6 +11,8 @@ const startServer = require('./utils/cobaltProxyServer.js');
 const URL = require('url');
 const path = require('path');
 const injector = require('./utils/injector.js');
+// Set by `node build-service.js set-remote-proxy <url>` before the build; ncc inlines it.
+const remoteProxy = require('./remote-proxy.json');
 
 app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -197,7 +199,10 @@ app.all('*', (req, res) => {
 app.listen(PORT, '127.0.0.1');
 
 
-if (cobaltSetup()) {
+if (remoteProxy.url) {
+    // The proxy runs elsewhere (tizentube-proxy); only install its CA for Cobalt.
+    cobaltSetup.installRemoteCa(remoteProxy.url);
+} else if (cobaltSetup()) {
     startServer();
 } else {
     // Start the DIAL server
